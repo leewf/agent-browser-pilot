@@ -6,7 +6,7 @@ import { createInterface } from 'node:readline'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-const entry = new URL('../bridge/pilot-bridge.mjs', import.meta.url)
+const entry = new URL('../cli/pilot-cli.mjs', import.meta.url)
 const { WebSocket } = createRequire(entry)('ws')
 const token = 'node-bridge-test-token'
 const origin = `chrome-extension://${'a'.repeat(32)}`
@@ -15,7 +15,7 @@ const sessionId = 'pilot-tab-1-7'
 const targetId = 'vtab-7'
 
 async function startBridge(t, env = {}) {
-  const child = spawn(process.execPath, [fileURLToPath(entry), '--port', '0', '--host', '127.0.0.1', '--token', token], {
+  const child = spawn(process.execPath, [fileURLToPath(entry), 'serve', '--port', '0', '--host', '127.0.0.1', '--token', token], {
     env: { ...process.env, BRIDGE_MULTI_INSTANCE: '0', BRIDGE_SCREENCAST: '0', REQUEST_TIMEOUT_MS: '1000', ...env },
     stdio: ['ignore', 'ignore', 'pipe'],
   })
@@ -366,4 +366,14 @@ test('预览客户端取消时释放扩展租约', options, async (t) => {
   const stop = await extension.next()
   assert.equal(stop.params.method, 'Extension.stopScreencast')
   assert.equal(stop.params.params.previewId, previewId)
+})
+
+test('POST /shutdown 拒绝错误令牌和浏览器 Origin，合法本机请求可优雅停服', options, async (t) => {
+  const bridge = await startBridge(t)
+  assert.equal((await bridge.request('/shutdown', {}, 'wrong')).status, 401)
+  assert.equal((await bridge.request('/shutdown', {}, token, { headers: { Origin: origin } })).status, 403)
+  assert.equal((await bridge.request('/shutdown', {}, token, { headers: { Origin: 'https://example.test' } })).status, 403)
+  const okRes = await bridge.request('/shutdown', {}, token)
+  assert.equal(okRes.status, 200)
+  assert.deepEqual(await okRes.json(), { ok: true, stopping: true })
 })

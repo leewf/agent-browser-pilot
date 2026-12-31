@@ -61,11 +61,11 @@ function renderConnection() {
     tone = 'active'
   } else if (relay?.state === RelayState.DISCONNECTED) {
     label = relay.reconnecting ? '正在重连' : '中继未连接'
-    detail = relay.reconnecting ? '正在恢复与本机桥接的连接。' : '可检查本机桥接服务。'
+    detail = relay.reconnecting ? '正在恢复与本机服务的连接。' : '可检查本机服务。'
     tone = 'warning'
   } else if (relay?.state === RelayState.DISABLED) {
     label = '中继未启用'
-    detail = '启用后连接本机桥接。'
+    detail = '启用后连接本机服务。'
   }
   $('connection-status').dataset.tone = tone
   writeText($('connection-label'), label)

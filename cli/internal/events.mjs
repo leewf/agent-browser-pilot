@@ -1,7 +1,7 @@
 import {
   BridgeError, boundedInteger, hasTabScope, isEpoch, isHttpsUrl, isIdentifier, isMethod, isObject, isTabId,
   isTaskId, matchesScope, openNdjson, readScope, writeNdjson, writeRecord,
-} from './bridge-protocol.mjs'
+} from './protocol.mjs'
 
 const MAX_EVENTS = 256
 const MAX_HISTORY_BYTES = 2 * 1024 * 1024

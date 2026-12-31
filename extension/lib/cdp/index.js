@@ -19,6 +19,7 @@ export {
   getRelayState,
   toggle,
   disconnect,
+  reconnectNow,
   connectAndAttach,
   initFromStorage,
   setRelayEnabled,

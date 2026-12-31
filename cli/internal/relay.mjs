@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { performance } from 'node:perf_hooks'
-import { BridgeError, MAX_BUFFERED_BYTES, WS_OPEN, isEpoch, isIdentifier, isObject, isTaskId, optional } from './bridge-protocol.mjs'
+import { BridgeError, MAX_BUFFERED_BYTES, WS_OPEN, isEpoch, isIdentifier, isObject, isTaskId, optional } from './protocol.mjs'
 
 const MAX_INSTANCES = 8
 const MAX_PENDING_COMMANDS = 64

@@ -3,7 +3,7 @@ import { performance } from 'node:perf_hooks'
 import {
   BridgeError, boundedInteger, hasTabScope, isIdentifier, isObject, isTaskId, matchesScope,
   openNdjson, optional, readScope, writeRecord,
-} from './bridge-protocol.mjs'
+} from './protocol.mjs'
 
 const ATTACH_TIMEOUT_MS = 5000
 const COMMAND_TIMEOUT_MS = 5000

@@ -30,9 +30,21 @@
 - 参数嵌套深度上限为 **8** 层，缺失必填 `${var}` 时直接报错。
 - 复用当前任务的 `taskId`、`epoch` 与同源安全护栏，禁止跨源越权执行。
 
-## 调用方式（MCP）
+## 调用方式
 
-通过 `browser_run_workflow` 工具执行：
+### CLI 调用
+
+```bash
+# 查看可用工作流列表
+node cli/pilot-cli.mjs workflow list
+
+# 执行指定工作流
+node cli/pilot-cli.mjs workflow search --input keyword=example --taskId my-task --targetId <targetId> --epoch 1
+```
+
+### MCP 调用
+
+通过 `browser_workflows` 查看列表，通过 `browser_run_workflow` 工具执行：
 
 ```json
 {

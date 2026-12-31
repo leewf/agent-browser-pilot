@@ -1,4 +1,4 @@
-import { RelayState, STATE_UI, DEFAULT_CONTROL_PORT, RELAY_PORT_OFFSET, clampPort, computeRelayPort, EXTENSION_DISPLAY_NAME } from '../../constants.js'
+import { RelayState, STATE_UI, DEFAULT_CONTROL_PORT, RELAY_PORT_OFFSET, clampPort, computeRelayPort } from '../../constants.js'
 import { setIconWithDot } from '../../icon-badge.js'
 import { createLogger } from '../../logger.js'
 
@@ -53,14 +53,6 @@ export function getRelayState() {
   return state
 }
 
-function notifyError(title, message) {
-  chrome.notifications.create('pilot-relay-error', {
-    type: 'basic', iconUrl: 'icons/icon128.png', title: `${EXTENSION_DISPLAY_NAME}: ${title}`, message, priority: 2,
-  }, () => {
-    if (chrome.runtime.lastError) log.warn('通知发送失败:', chrome.runtime.lastError.message)
-  })
-}
-
 async function getControlPort() {
   const stored = await chrome.storage.local.get(['controlPort', 'relayPort'])
   const raw = Number.parseInt(String(stored.controlPort || ''), 10)
@@ -105,6 +97,7 @@ let callbacks = {
   onMessage: async () => null,
   onShutdown: async (_reason) => {},
   onConnected: () => {},
+  onNotice: (_kind) => {},
   installDebuggerListeners: () => {},
 }
 
@@ -200,7 +193,7 @@ function exhaustRecovery() {
   void chrome.alarms.clear(ALARM_RECONNECT)
   void chrome.alarms.clear(ALARM_KEEP_ALIVE)
   void chrome.alarms.clear(ALARM_DISCONNECT_NOTIFY)
-  if (firstExhaustion) notifyError('Disconnected', '自动重连已停止。重新启用中继可再次连接。')
+  if (firstExhaustion) callbacks.onNotice?.('exhausted')
 }
 
 function scheduleReconnect() {
@@ -261,7 +254,7 @@ export function handleConnectionAlarm(alarmName) {
   }
   if (alarmName === ALARM_DISCONNECT_NOTIFY) {
     if (state === RelayState.DISCONNECTED && !recovery.exhausted) {
-      notifyError('Disconnected', '中继连接已断开，正在重连。')
+      callbacks.onNotice?.('reconnecting')
     }
     return true
   }
@@ -494,8 +487,24 @@ export async function toggle() {
   ensureKeepAliveAlarm()
   setState(RelayState.DISCONNECTED)
   if (!(await connectAndAttach()) && toggleGeneration === generation && isReconnecting()) {
-    notifyError('Connection Failed', '无法连接中继，正在自动重连。')
+    callbacks.onNotice?.('connect_failed')
   }
+}
+
+export async function reconnectNow() {
+  if (disableWork) await disableWork
+  const reconnectGeneration = ++generation
+  await loadRecovery()
+  if (reconnectGeneration !== generation) return false
+  await Promise.all([setRelayEnabled(true), resetRecovery()])
+  if (reconnectGeneration !== generation) return false
+  ensureKeepAliveAlarm()
+  setState(RelayState.DISCONNECTED)
+  const ok = await connectAndAttach()
+  if (!ok && reconnectGeneration === generation && isReconnecting()) {
+    callbacks.onNotice?.('connect_failed')
+  }
+  return ok
 }
 
 export async function initFromStorage() {

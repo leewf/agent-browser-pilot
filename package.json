@@ -1,17 +1,17 @@
 {
   "name": "agent-browser-pilot",
   "version": "1.0.0",
-  "description": "AI Agent Browser Pilot — Chrome MV3 extension, local HTTP/WebSocket bridge, stdio MCP server, CLI, and persistent 3-state Control HUD.",
+  "description": "AI Agent Browser Pilot — Chrome MV3 extension, unified CLI with built-in local connection service, optional MCP/workflow addons, and persistent 3-state Control HUD.",
   "type": "module",
   "license": "MIT",
   "bin": {
     "agent-browser-pilot": "./cli/pilot-cli.mjs"
   },
   "scripts": {
-    "start": "node bridge/pilot-bridge.mjs",
-    "bridge": "node bridge/pilot-bridge.mjs",
-    "mcp": "node bridge/pilot-mcp.mjs",
+    "start": "node cli/pilot-cli.mjs start",
+    "stop": "node cli/pilot-cli.mjs stop",
     "cli": "node cli/pilot-cli.mjs",
+    "mcp": "node cli/pilot-cli.mjs mcp",
     "test": "node --test tests/*.test.mjs extension/pages/scripts/panel.test.mjs",
     "test:chrome": "node --test tests/chrome.e2e.mjs"
   },

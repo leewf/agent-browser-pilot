@@ -1,9 +1,24 @@
-import { open } from 'node:fs/promises'
+import { open, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const MAX_WORKFLOW_BYTES = 64 * 1024
 const NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/
 const INPUT = /\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g
+
+export async function listWorkflows(directory) {
+  if (!directory) return []
+  try {
+    const entries = await readdir(directory, { withFileTypes: true })
+    return entries
+      .filter(entry => entry.isFile() && entry.name.endsWith('.json'))
+      .map(entry => entry.name.slice(0, -5))
+      .filter(name => NAME.test(name))
+      .sort()
+  } catch (err) {
+    if (err?.code === 'ENOENT') return []
+    throw err
+  }
+}
 
 export async function loadWorkflow(directory, name) {
   if (!directory) throw new Error('需要配置 PILOT_WORKFLOW_DIR（或使用默认本地 workflows/ 目录）')

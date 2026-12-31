@@ -20,6 +20,7 @@ import {
   getRelayState,
   toggle,
   disconnect,
+  reconnectNow,
   connectAndAttach,
   initFromStorage,
   setRelayEnabled,
@@ -31,6 +32,8 @@ import { registerKeepAliveListener } from './lib/content_script/keepalive.js'
 import {
   registerHudListener,
   registerAuthCardListener,
+  showStatusNotice,
+  dismissStatusNotice,
   ensureHudInjected,
   isTabPaused,
   pauseTab,
@@ -145,12 +148,20 @@ registerAuthCardListener({
     else mgr.revokeTab(targetTabId)
     void chrome.runtime.sendMessage({ type: 'relayTaskUiChanged' }).catch(() => {})
   },
+  onNoticeAction: (action) => {
+    if (action === 'reconnect') {
+      void reconnectNow().catch((e) => log.warn('reconnectNow failed:', e?.message || e))
+    }
+  },
 })
 
 initRelay({
   capabilities: ['screencast'],
   async onMessage(msg, signal) {
     return handleCdp(msg, signal)
+  },
+  onNotice(kind) {
+    void showStatusNotice(kind).catch((e) => log.warn('showStatusNotice failed:', e?.message || e))
   },
   async onShutdown(reason) {
     log.info('onShutdown callback:', reason)
@@ -178,6 +189,7 @@ initRelay({
     log.info('onShutdown: done, dissolveGroup =', dissolveGroup)
   },
   async onConnected() {
+    dismissStatusNotice()
     log.info('onConnected callback: discovering tabs (lazy attach)')
     await mgr.loadCancelled()
     await mgr.loadPermissions()

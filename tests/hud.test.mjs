@@ -4,6 +4,7 @@ import {
   HudPauseController,
   describeCdpAction,
   formatAuthHost,
+  formatConnectionNotice,
   registerHudListener,
 } from '../extension/lib/content_script/hud-bridge.js'
 
@@ -129,4 +130,21 @@ test('registerHudListener 连接即推送常驻 standby，并正确联动 onPaus
     ['revoke', 88],
   ])
   disconnectHandler?.()
+})
+
+test('formatConnectionNotice 输出纯中文业务提示且不含英文/技术术语', () => {
+  const leakRe = /Disconnected|Connection Failed|中继|桥接|bridge|WebSocket|CDP/i
+  for (const kind of ['reconnecting', 'exhausted', 'connect_failed']) {
+    const notice = formatConnectionNotice(kind)
+    assert.equal(notice.kind, kind)
+    assert.equal(notice.action, 'reconnect')
+    assert.equal(notice.tone, 'warning')
+    assert.ok(notice.title.length > 0 && notice.message.length > 0)
+    assert.doesNotMatch(notice.title, leakRe)
+    assert.doesNotMatch(notice.message, leakRe)
+    assert.doesNotMatch(notice.actionLabel, leakRe)
+    assert.doesNotMatch(notice.dismissLabel, leakRe)
+  }
+  assert.equal(formatConnectionNotice('exhausted').autoHideMs, 0)
+  assert.ok(formatConnectionNotice('reconnecting').autoHideMs > 0)
 })

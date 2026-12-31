@@ -71,23 +71,34 @@ async function fixture(t) {
   }
 }
 
-test('重连预算跨服务工作线程恢复，用尽后外部唤醒不再发起连接', async (t) => {
+test('重连预算跨服务工作线程恢复，用尽后触发页内状态回调而非系统通知', async (t) => {
   const env = await fixture(t)
+  const notices = []
   env.setReachable(false)
   let relay = await env.load()
+  relay.initRelay({ onNotice: (kind) => notices.push(kind) })
   await relay.initFromStorage()
   assert.equal(await relay.connectAndAttach(), false)
   await env.fire(relay, 'relayReconnect')
   relay = await env.load()
+  relay.initRelay({ onNotice: (kind) => notices.push(kind) })
   await relay.initFromStorage()
   for (let count = 0; count < 7 && env.alarms.has('relayReconnect'); count++) {
     await env.fire(relay, 'relayReconnect')
   }
   assert.equal(env.getAttempts(), 6)
   assert.equal(relay.isReconnecting(), false)
+  assert.deepEqual(notices, ['exhausted'])
+  assert.equal(env.notifications.length, 0)
   await relay.connectAndAttach()
   await env.fire(relay, 'relayKeepAlive')
   assert.equal(env.getAttempts(), 6)
+
+  // 服务恢复后通过 reconnectNow 一键重置预算并重新连接
+  env.setReachable(true)
+  assert.equal(await relay.reconnectNow(), true)
+  assert.equal(relay.isRelayConnected(), true)
+  assert.equal(env.notifications.length, 0)
 })
 
 test('响应只回到发起请求的 socket，并且重新连接发送同一扩展实例身份', async (t) => {

@@ -174,6 +174,49 @@ export function describeCdpAction(method, params) {
   }
 }
 
+/**
+ * Build a business-friendly Chinese connection status notice for the top-right card.
+ * Pure helper (directly unit-testable in Node). Never leaks technical terms or English status codes.
+ */
+export function formatConnectionNotice(kind) {
+  switch (kind) {
+    case 'exhausted':
+      return {
+        kind: 'exhausted',
+        title: 'AI 控制连接已暂停',
+        message: '本机服务暂未响应，已停止自动重试。确认服务就绪后可一键重新连接。',
+        actionLabel: '重新连接',
+        action: 'reconnect',
+        dismissLabel: '暂不连接',
+        tone: 'warning',
+        autoHideMs: 0,
+      }
+    case 'connect_failed':
+      return {
+        kind: 'connect_failed',
+        title: '暂未连接到本机服务',
+        message: '正在后台尝试自动连接，请确认已启动 Agent Browser Pilot 服务。',
+        actionLabel: '立即重试',
+        action: 'reconnect',
+        dismissLabel: '知道了',
+        tone: 'warning',
+        autoHideMs: 8000,
+      }
+    case 'reconnecting':
+    default:
+      return {
+        kind: 'reconnecting',
+        title: 'AI 控制连接已暂时断开',
+        message: '正在自动恢复与本机服务的连接，无需手动操作。',
+        actionLabel: '立即重连',
+        action: 'reconnect',
+        dismissLabel: '知道了',
+        tone: 'warning',
+        autoHideMs: 8000,
+      }
+  }
+}
+
 const _pauseCtrl = new HudPauseController()
 /** @type {Map<number, chrome.runtime.Port>} */
 const _ports = new Map()
@@ -183,6 +226,8 @@ const _injecting = new Map()
 const _authPorts = new Map()
 /** @type {{ targetTabId: number, hostname: string, title: string } | null} */
 let _pendingAuthCard = null
+/** @type {ReturnType<typeof formatConnectionNotice> | null} */
+let _pendingNoticeCard = null
 
 function hasScriptingApi() {
   return typeof chrome !== 'undefined' && Boolean(chrome?.scripting?.executeScript && chrome?.tabs?.get)
@@ -379,7 +424,44 @@ export async function showAuthCard(targetTabId, { title = '', url = '', displayT
   return displayed > 0
 }
 
-export function registerAuthCardListener({ onDecision } = {}) {
+export function dismissStatusNotice() {
+  _pendingNoticeCard = null
+  for (const [id, port] of [..._authPorts.entries()]) {
+    const ok = postAuthCard(port, { type: 'noticeCard:dismiss' })
+    if (!ok) _authPorts.delete(id)
+  }
+}
+
+export async function showStatusNotice(kind) {
+  if (_pendingAuthCard) return false
+  if (!hasScriptingApi()) return false
+  const notice = formatConnectionNotice(kind)
+  _pendingNoticeCard = notice
+  const payload = { type: 'noticeCard:show', ...notice }
+
+  let activeTabs = []
+  try {
+    activeTabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true }).catch(() => [])
+  } catch { /* ignore */ }
+  const tab = (activeTabs || []).find((t) => typeof t?.id === 'number' && t?.url && INJECTABLE_URL_RE.test(t.url))
+  if (!tab) return false
+
+  const existingPort = _authPorts.get(tab.id)
+  if (existingPort && postAuthCard(existingPort, payload)) {
+    return true
+  }
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      files: [AUTH_CARD_SCRIPT_FILE],
+    })
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function registerAuthCardListener({ onDecision, onNoticeAction } = {}) {
   if (typeof chrome === 'undefined' || !chrome?.runtime?.onConnect?.addListener) return
   chrome.runtime.onConnect.addListener((port) => {
     if (port.name !== AUTH_CARD_PORT_NAME) return
@@ -389,15 +471,24 @@ export function registerAuthCardListener({ onDecision } = {}) {
     _authPorts.set(tabId, port)
     if (_pendingAuthCard) {
       postAuthCard(port, { type: 'authCard:show', ..._pendingAuthCard })
+    } else if (_pendingNoticeCard) {
+      postAuthCard(port, { type: 'noticeCard:show', ..._pendingNoticeCard })
     }
 
     port.onMessage.addListener((msg) => {
-      if (msg?.type !== 'authCard:decision') return
-      const targetTabId = Number(msg.targetTabId)
-      if (!Number.isInteger(targetTabId)) return
-      const allowed = msg.allowed === true
-      dismissAuthCard(targetTabId)
-      onDecision?.(targetTabId, allowed)
+      if (msg?.type === 'authCard:decision') {
+        const targetTabId = Number(msg.targetTabId)
+        if (!Number.isInteger(targetTabId)) return
+        const allowed = msg.allowed === true
+        dismissAuthCard(targetTabId)
+        onDecision?.(targetTabId, allowed)
+      } else if (msg?.type === 'noticeCard:action') {
+        const action = typeof msg.action === 'string' ? msg.action : ''
+        dismissStatusNotice()
+        onNoticeAction?.(action)
+      } else if (msg?.type === 'noticeCard:dismissed') {
+        dismissStatusNotice()
+      }
     })
 
     port.onDisconnect.addListener(() => {

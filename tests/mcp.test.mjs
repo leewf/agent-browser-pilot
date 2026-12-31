@@ -3,7 +3,7 @@ import { createServer } from 'node:http'
 import test from 'node:test'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
-import { interpolateWorkflow, loadWorkflow } from '../bridge/lib/pilot-workflow.mjs'
+import { interpolateWorkflow, loadWorkflow } from '../addons/workflow/pilot-workflow.mjs'
 
 const require = createRequire(new URL('../package.json', import.meta.url))
 const { Client } = require('@modelcontextprotocol/sdk/client/index.js')
@@ -23,13 +23,24 @@ test('MCP exposes namespaced tools and forwards task routing through the Bridge'
   const client = new Client({ name: 'relay-test', version: '1.0.0' })
   const transport = new StdioClientTransport({
     command: process.execPath,
-    args: [fileURLToPath(new URL('../bridge/pilot-mcp.mjs', import.meta.url))],
+    args: [fileURLToPath(new URL('../cli/pilot-cli.mjs', import.meta.url)), 'mcp', '--no-auto-start'],
     env: { PILOT_BASE: `http://127.0.0.1:${server.address().port}`, PILOT_TOKEN: 'test-token' },
   })
   t.after(() => client.close())
   await client.connect(transport)
   const { tools } = await client.listTools()
-  assert.ok(tools.some(tool => tool.name === 'browser_snapshot'))
+  const names = new Set(tools.map(tool => tool.name))
+  for (const expected of [
+    'browser_snapshot',
+    'browser_instances',
+    'browser_wait_event',
+    'browser_workflows',
+    'browser_run_workflow',
+    'browser_screencast_start',
+    'browser_screencast_stop',
+  ]) {
+    assert.ok(names.has(expected), `缺少 MCP 工具: ${expected}`)
+  }
   const result = await client.callTool({ name: 'browser_snapshot', arguments: {
     taskId: 'sample', instanceId: 'browser-1', targetId: 'tab-1', epoch: 2, params: { maxElements: 10 },
   } })

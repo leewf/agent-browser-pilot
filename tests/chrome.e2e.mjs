@@ -9,12 +9,12 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
-import { createBridgeClient } from '../tools/lib/bridge-client.mjs'
+import { createBridgeClient } from '../cli/internal/client.mjs'
 
 const require = createRequire(new URL('../package.json', import.meta.url))
 const { chromium } = require('playwright')
 const extension = fileURLToPath(new URL('../extension/', import.meta.url))
-const bridgeScript = fileURLToPath(new URL('../bridge/pilot-bridge.mjs', import.meta.url))
+const bridgeScript = fileURLToPath(new URL('../cli/pilot-cli.mjs', import.meta.url))
 
 async function waitFor(check, description) {
   const deadline = Date.now() + 12_000
@@ -54,13 +54,13 @@ test('real Chrome task ownership, stable refs, batch, diff and trusted task UI',
     }
   })
 
-  child = spawn(process.execPath, [bridgeScript, '--host', '127.0.0.1', '--port', '0', '--token', 'test-e2e'], {
+  child = spawn(process.execPath, [bridgeScript, 'serve', '--host', '127.0.0.1', '--port', '0', '--token', 'test-e2e'], {
     env: { ...process.env, BRIDGE_MULTI_INSTANCE: '1', BRIDGE_SCREENCAST: '1' },
     stdio: ['ignore', 'ignore', 'pipe'],
   })
   let bridgeOutput = ''
   child.stderr.setEncoding('utf8').on('data', chunk => { bridgeOutput += chunk })
-  await waitFor(() => /\[bridge\] relay listening on http:\/\/127\.0\.0\.1:(\d+)/.test(bridgeOutput), 'Bridge started')
+  await waitFor(() => /relay listening on http:\/\/127\.0\.0\.1:(\d+)/.test(bridgeOutput), 'Bridge started')
   const port = Number(bridgeOutput.match(/127\.0\.0\.1:(\d+)/)[1])
   const bridge = createBridgeClient({ base: `http://127.0.0.1:${port}`, token: 'test-e2e' })
 

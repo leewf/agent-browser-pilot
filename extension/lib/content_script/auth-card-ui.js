@@ -1,8 +1,9 @@
 /**
- * Agent Browser Pilot — On-demand top-right authorization card (Muse-style).
+ * Agent Browser Pilot — On-demand top-right floating card (Muse-style).
  *
- * Injected only when an agent requests permission for an uncontrolled tab.
- * Uses Shadow DOM isolation and zero external resources.
+ * Supports two modes in the same Shadow DOM card:
+ *   - auth:   Tab control permission prompt
+ *   - notice: Connection status notice (reconnecting / paused / connect failed)
  */
 (function initPilotAuthCard() {
   if (window.top !== window) return
@@ -58,6 +59,10 @@
       display: flex; align-items: center; justify-content: center;
       box-shadow: inset 0 0 0 1px rgba(11, 110, 243, 0.12);
     }
+    .badge[data-tone="warning"] {
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.18);
+    }
     .title {
       font-size: 16px; font-weight: 700; line-height: 1.35;
       color: #0f172a; margin-bottom: 6px;
@@ -86,6 +91,19 @@
     .btn-secondary:hover { background: rgba(15, 23, 42, 0.05); color: #0f172a; }
   `
 
+  const AUTH_ICON_SVG =
+    '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0b6ef3" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>' +
+    '<path d="m9 12 2 2 4-4"/>' +
+    '</svg>'
+
+  const NOTICE_ICON_SVG =
+    '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>' +
+    '<line x1="12" y1="9" x2="12" y2="13"/>' +
+    '<line x1="12" y1="17" x2="12.01" y2="17"/>' +
+    '</svg>'
+
   const card = document.createElement('div')
   card.className = 'card'
   card.dataset.visible = 'false'
@@ -98,42 +116,44 @@
 
   const badge = document.createElement('div')
   badge.className = 'badge'
-  badge.innerHTML =
-    '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0b6ef3" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>' +
-    '<path d="m9 12 2 2 4-4"/>' +
-    '</svg>'
+  badge.innerHTML = AUTH_ICON_SVG
 
   const titleEl = document.createElement('div')
   titleEl.className = 'title'
-  titleEl.textContent = '允许 AI 控制此页面？'
 
   const descEl = document.createElement('div')
   descEl.className = 'desc'
 
-  const allowBtn = document.createElement('button')
-  allowBtn.type = 'button'
-  allowBtn.className = 'btn-primary'
-  allowBtn.textContent = '允许控制'
+  const primaryBtn = document.createElement('button')
+  primaryBtn.type = 'button'
+  primaryBtn.className = 'btn-primary'
 
-  const denyBtn = document.createElement('button')
-  denyBtn.type = 'button'
-  denyBtn.className = 'btn-secondary'
-  denyBtn.textContent = '暂不允许'
+  const secondaryBtn = document.createElement('button')
+  secondaryBtn.type = 'button'
+  secondaryBtn.className = 'btn-secondary'
 
-  card.append(closeBtn, badge, titleEl, descEl, allowBtn, denyBtn)
+  card.append(closeBtn, badge, titleEl, descEl, primaryBtn, secondaryBtn)
   shadow.append(style, card)
   ;(document.documentElement || document.body)?.appendChild(host)
 
+  let mode = null
   let activeTargetTabId = null
+  let activeNoticeAction = ''
   let destroyed = false
   let hideTimer = null
   let port = null
 
+  function clearHideTimer() {
+    if (hideTimer) {
+      clearTimeout(hideTimer)
+      hideTimer = null
+    }
+  }
+
   function destroy() {
     if (destroyed) return
     destroyed = true
-    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null }
+    clearHideTimer()
     card.dataset.visible = 'false'
     setTimeout(() => {
       host.remove()
@@ -141,20 +161,49 @@
     }, 220)
   }
 
-  function show(targetTabId, hostname, title) {
-    if (destroyed) return
-    activeTargetTabId = targetTabId
-    const displayHost = hostname || title || `标签页 ${targetTabId}`
-    descEl.textContent = ''
-    const strong = document.createElement('strong')
-    strong.textContent = displayHost
-    descEl.append(strong, document.createTextNode(' 标签页请求开启 AI 控制，授权后可随时在顶部状态栏一键暂停或断开。'))
+  function reveal() {
     requestAnimationFrame(() => {
       if (!destroyed) card.dataset.visible = 'true'
     })
   }
 
-  function decide(allowed) {
+  function showAuth(targetTabId, hostname, title) {
+    if (destroyed) return
+    clearHideTimer()
+    mode = 'auth'
+    activeTargetTabId = targetTabId
+    badge.dataset.tone = 'info'
+    badge.innerHTML = AUTH_ICON_SVG
+    titleEl.textContent = '允许 AI 控制此页面？'
+    const displayHost = hostname || title || `标签页 ${targetTabId}`
+    descEl.textContent = ''
+    const strong = document.createElement('strong')
+    strong.textContent = displayHost
+    descEl.append(strong, document.createTextNode(' 标签页请求开启 AI 控制，授权后可随时在顶部状态栏一键暂停或断开。'))
+    primaryBtn.textContent = '允许控制'
+    secondaryBtn.textContent = '暂不允许'
+    reveal()
+  }
+
+  function showNotice(msg) {
+    if (destroyed) return
+    clearHideTimer()
+    mode = 'notice'
+    activeNoticeAction = typeof msg.action === 'string' ? msg.action : ''
+    badge.dataset.tone = msg.tone === 'warning' ? 'warning' : 'info'
+    badge.innerHTML = msg.tone === 'warning' ? NOTICE_ICON_SVG : AUTH_ICON_SVG
+    titleEl.textContent = msg.title || '连接状态提醒'
+    descEl.textContent = msg.message || ''
+    primaryBtn.textContent = msg.actionLabel || '立即重连'
+    secondaryBtn.textContent = msg.dismissLabel || '知道了'
+    reveal()
+    const autoHideMs = Number(msg.autoHideMs)
+    if (Number.isFinite(autoHideMs) && autoHideMs > 0) {
+      hideTimer = setTimeout(() => destroy(), autoHideMs)
+    }
+  }
+
+  function decideAuth(allowed) {
     if (destroyed) return
     const targetTabId = activeTargetTabId
     if (port && targetTabId != null) {
@@ -163,17 +212,37 @@
     destroy()
   }
 
-  allowBtn.addEventListener('click', (e) => {
+  function triggerNoticeAction() {
+    if (destroyed) return
+    if (port && activeNoticeAction) {
+      try { port.postMessage({ type: 'noticeCard:action', action: activeNoticeAction }) } catch { /* noop */ }
+    }
+    destroy()
+  }
+
+  function dismissNotice() {
+    if (destroyed) return
+    if (port) {
+      try { port.postMessage({ type: 'noticeCard:dismissed' }) } catch { /* noop */ }
+    }
+    destroy()
+  }
+
+  primaryBtn.addEventListener('click', (e) => {
     e.stopPropagation()
-    decide(true)
+    if (mode === 'auth') decideAuth(true)
+    else if (mode === 'notice') triggerNoticeAction()
   })
-  denyBtn.addEventListener('click', (e) => {
+  secondaryBtn.addEventListener('click', (e) => {
     e.stopPropagation()
-    decide(false)
+    if (mode === 'auth') decideAuth(false)
+    else if (mode === 'notice') dismissNotice()
   })
   closeBtn.addEventListener('click', (e) => {
     e.stopPropagation()
-    decide(false)
+    if (mode === 'auth') decideAuth(false)
+    else if (mode === 'notice') dismissNotice()
+    else destroy()
   })
 
   try {
@@ -186,11 +255,15 @@
   port.onMessage.addListener((msg) => {
     if (!msg || destroyed) return
     if (msg.type === 'authCard:show') {
-      show(msg.targetTabId, msg.hostname, msg.title)
+      showAuth(msg.targetTabId, msg.hostname, msg.title)
     } else if (msg.type === 'authCard:dismiss') {
-      if (msg.targetTabId == null || msg.targetTabId === activeTargetTabId) {
+      if (mode === 'auth' && (msg.targetTabId == null || msg.targetTabId === activeTargetTabId)) {
         destroy()
       }
+    } else if (msg.type === 'noticeCard:show') {
+      showNotice(msg)
+    } else if (msg.type === 'noticeCard:dismiss') {
+      if (mode === 'notice') destroy()
     }
   })
 
