@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Browser Pilot · 任务控制台</title>
+  <link rel="stylesheet" href="styles/panel.css">
+  <script type="module" src="scripts/panel.js"></script>
+</head>
+<body>
+  <main class="panel">
+    <header class="panel-header">
+      <img class="brand-icon" src="../icons/icon32.png" width="32" height="32" alt="">
+      <h1>Agent Browser Pilot</h1>
+      <button id="open-settings" class="button quiet compact" type="button">设置</button>
+    </header>
+
+    <section class="surface connection" aria-label="中继连接">
+      <div class="connection-copy">
+        <div class="connection-status" id="connection-status" data-tone="quiet" role="status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="connection-label">正在读取连接…</span>
+        </div>
+        <p id="connection-detail" class="muted connection-detail"></p>
+      </div>
+      <button id="toggle-relay" class="button compact" type="button" disabled>切换中继</button>
+    </section>
+    <p id="notice" class="notice" role="status" hidden></p>
+
+    <section class="tasks" aria-labelledby="tasks-heading">
+      <div class="section-heading">
+        <h2 id="tasks-heading">任务 <span class="count" id="task-count" hidden></span></h2>
+        <button id="refresh" class="button quiet compact" type="button">刷新</button>
+      </div>
+      <p id="tasks-message" class="empty" role="status">正在读取任务…</p>
+      <ul id="tasks-list" class="tasks-list" hidden></ul>
+    </section>
+
+    <section id="task-detail" class="surface task-detail" aria-labelledby="task-title" hidden>
+      <div class="detail-heading">
+        <h2 id="task-title"></h2>
+        <span class="state" id="task-state"></span>
+      </div>
+      <div id="task-target" class="task-target" hidden>
+        <label id="task-tab-label" for="task-tab">跟踪标签</label>
+        <select id="task-tab"></select>
+        <p class="muted tab-url" id="task-url" hidden></p>
+      </div>
+      <div id="task-actions" class="task-actions" role="group" aria-label="任务控制">
+        <button class="button primary" type="button" data-action="takeover">接管</button>
+        <button class="button" type="button" data-action="pause">暂停</button>
+        <button class="button" type="button" data-action="resume">继续</button>
+        <button class="button danger" type="button" data-action="stop">停止</button>
+      </div>
+      <div class="stop-confirm" id="stop-confirm" hidden>
+        <p>停止后，此任务将无法继续。</p>
+        <div class="inline-actions">
+          <button class="button compact" id="cancel-stop" type="button">取消</button>
+          <button class="button danger compact" id="confirm-stop" type="button">确认停止</button>
+        </div>
+      </div>
+      <p id="task-feedback" class="task-feedback" role="status" hidden></p>
+
+      <div class="detail-section">
+        <h3>跟踪</h3>
+        <dl class="tracking" id="tracking"></dl>
+        <details id="trace" hidden>
+          <summary>最近活动 <span id="trace-count"></span></summary>
+          <ol id="trace-list" class="trace-list"></ol>
+        </details>
+      </div>
+
+      <div class="detail-section">
+        <div class="section-heading preview-heading">
+          <h3>页面预览</h3>
+          <button id="preview-button" class="button compact" type="button" disabled>获取预览</button>
+        </div>
+        <p id="preview-availability" class="muted preview-status" hidden></p>
+        <p id="preview-status" class="muted preview-status" role="status" hidden></p>
+        <figure id="preview-figure" class="preview" hidden>
+          <img id="preview-image" alt="当前任务标签的页面截图">
+          <figcaption id="preview-caption"></figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

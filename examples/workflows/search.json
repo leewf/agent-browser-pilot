@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "timeoutMs": 10000,
+  "actions": [
+    { "method": "Extension.input", "params": { "selector": "#search", "text": "${keyword}" } },
+    { "method": "Extension.click", "params": { "selector": "#search-submit" } },
+    { "method": "Extension.waitFor", "params": { "selector": "#results", "state": "visible", "timeoutMs": 5000 } },
+    { "method": "Extension.snapshot", "params": { "selector": "#results", "maxElements": 30 } }
+  ]
+}
