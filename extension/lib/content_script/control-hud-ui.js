@@ -1,5 +1,5 @@
 /**
- * AI Browser Relay — On-demand Control HUD (injected only into controlled tabs).
+ * Agent Browser Pilot — On-demand Control HUD (injected only into controlled tabs).
  *
  * Provides:
  *   1. Persistent rounded viewport glow frame (emerald active / soft emerald standby / amber paused)

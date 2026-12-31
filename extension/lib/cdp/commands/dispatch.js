@@ -138,7 +138,7 @@ export function createDispatcher(mgr, tasks, { signalForTab, screencast, onRelea
       }
       await guard()
       mgr.onCdpCommand?.(tabId)
-      onCommand?.(context.taskId, method)
+      onCommand?.(context.taskId, describeCdpAction(method, params))
 
       if (method === 'Target.closeTarget') return cdpCloseTarget(params, tabId, context)
       if (method === 'Target.activateTarget') return cdpActivateTarget(params, tabId, context)

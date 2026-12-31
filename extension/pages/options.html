@@ -53,9 +53,9 @@
         <div class="collapsible-body">
           <div class="card">
             <ol class="steps">
-              <li>在本机启动 <code>pilot-bridge.mjs</code>（<code>npm run bridge</code>）。</li>
+              <li>启动本机浏览器连接服务，确保扩展开关处于开启状态。</li>
               <li>打开中继开关。扩展图标上的<strong>绿点</strong>表示就绪。</li>
-              <li>在 Cursor 或您的智能体中驱动浏览器 — 可查看并控制已附加到中继的标签页。</li>
+              <li>在任意已接入的 AI 助手中发起浏览任务，即可查看并管理受控标签页。</li>
             </ol>
           </div>
         </div>
@@ -112,33 +112,33 @@
         <div class="collapsible-body">
           <div class="card">
             <div class="card-title">一直处于琥珀色（连接中）</div>
-            <div class="card-body">本机中继未运行或端口不对。请在<strong>本机</strong>（与 Chrome 同一台电脑）启动 <code>pilot-bridge.mjs</code>（Node）。端口规则：中继端口 = 控制端口 + 2（默认控制端口 9234 → 中继 <strong>9236</strong>）。扩展仅连接 <code>127.0.0.1</code>。</div>
+            <div class="card-body">本机连接服务未启动或端口配置不一致。请确认本机服务正在运行且下方服务端口设置与本机一致（默认仅限本机访问，安全隔离）。</div>
           </div>
           <div class="card">
             <div class="card-title">页面无响应</div>
-            <div class="card-body">Chrome 内部页（<code>chrome://</code>）无法被调试控制，请打开普通网页。</div>
+            <div class="card-body">浏览器内置系统页面无法由 AI 控制，请切换至普通网页。</div>
           </div>
         </div>
       </details>
 
-      <!-- Collapsible: Cursor & DevTools -->
+      <!-- Collapsible: Multi-tool Usage -->
       <details class="collapsible anim-entrance" style="--delay:6">
         <summary class="collapsible-trigger">
           <svg class="collapsible-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 4 10 8 6 12"/></svg>
-          <span>Cursor 与 Chrome 开发者工具</span>
+          <span>多工具同时使用说明</span>
         </summary>
         <div class="collapsible-body">
           <div class="card">
-            <div class="card-title">每个标签仅一个调试器</div>
-            <div class="card-body">本扩展使用 <code>chrome.debugger</code>。Chrome 通常只允许每个标签页有<strong>一个</strong>调试会话。若 Cursor（或开发者工具）也对<strong>同一标签</strong>附加 CDP，可能导致指令失败或黄色「正在调试」横幅冲突。</div>
+            <div class="card-title">每个标签仅支持一个控制连接</div>
+            <div class="card-body">同一标签页同时只允许一个自动化或开发者调试工具接入。如果其他工具也在操作同一标签，可能导致指令中断或状态冲突。</div>
           </div>
           <div class="card">
             <div class="card-title">推荐用法</div>
-            <div class="card-body">让 <strong>Agent Browser Pilot</strong> 独占自动化所用标签。手动调试请使用<strong>其他标签页</strong>，或暂时<strong>关闭</strong>中继，或使用<strong>独立的 Chrome 用户配置文件</strong> / 窗口。</div>
+            <div class="card-body">让 <strong>Agent Browser Pilot</strong> 独立使用任务标签页。手动排查请使用<strong>其他标签页</strong>，或暂时<strong>关闭</strong>本扩展开关。</div>
           </div>
           <div class="card">
-            <div class="card-title">请勿随意取消横幅</div>
-            <div class="card-body">附加调试后，Chrome 会显示本扩展正在调试。除非您打算断开该标签，否则请勿点击横幅上的<strong>取消</strong>。</div>
+            <div class="card-title">顶部提示条说明</div>
+            <div class="card-body">AI 控制期间浏览器顶部出现提示条属正常状态。如需临时接管操作，请优先点击页内状态栏的<strong>暂停</strong>按钮，避免直接关闭顶部提示条。</div>
           </div>
         </div>
       </details>
@@ -161,22 +161,22 @@
             </div>
           </div>
           <div class="card">
-            <div class="card-title">控制端口</div>
-            <div class="card-body">仅在桥接服务使用非默认端口时修改。</div>
+            <div class="card-title">服务端口</div>
+            <div class="card-body">仅在自定义本机服务端口时修改。</div>
             <div class="port-row">
               <input id="port" inputmode="numeric" pattern="[0-9]*" placeholder="9234" />
               <button id="save" type="button">保存</button>
             </div>
-            <div class="port-hint">默认：<code>9234</code>。中继端口 = 控制端口 + 2。</div>
+            <div class="port-hint">默认：<code>9234</code>，仅在自定义本机服务端口时修改。</div>
             <div class="port-status" id="port-status"></div>
           </div>
           <div class="card">
             <div class="card-title" style="display:flex;align-items:center;justify-content:space-between">
-              CDP 日志
+              运行记录
               <button id="logs-refresh" type="button" class="logs-refresh-btn">刷新</button>
             </div>
             <div id="logs-container" class="logs-container">
-              <div class="logs-empty">暂无日志</div>
+              <div class="logs-empty">暂无记录</div>
             </div>
           </div>
         </div>

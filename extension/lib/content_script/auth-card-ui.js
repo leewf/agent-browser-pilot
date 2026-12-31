@@ -1,5 +1,5 @@
 /**
- * AI Browser Relay — On-demand top-right authorization card (Muse-style).
+ * Agent Browser Pilot — On-demand top-right authorization card (Muse-style).
  *
  * Injected only when an agent requests permission for an uncontrolled tab.
  * Uses Shadow DOM isolation and zero external resources.

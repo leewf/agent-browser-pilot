@@ -101,9 +101,9 @@ async function checkPort(controlPort) {
   try {
     const res = await fetch(`http://127.0.0.1:${port}/`, { method: 'HEAD', signal: AbortSignal.timeout(900) })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    setPortStatus('ok', `中继可访问 :${port}`)
+    setPortStatus('ok', `服务连接正常（端口 ${port}）`)
   } catch {
-    setPortStatus('error', `无法连接中继 :${port}`)
+    setPortStatus('error', `未连接到本机服务（端口 ${port}）`)
   }
 }
 
@@ -215,7 +215,7 @@ async function refreshLogs() {
     const resp = await chrome.runtime.sendMessage({ type: 'getLogs', limit: 100 })
     const logs = resp?.logs || []
     if (logs.length === 0) {
-      logsContainer.innerHTML = '<div class="logs-empty">暂无日志</div>'
+      logsContainer.innerHTML = '<div class="logs-empty">暂无记录</div>'
       return
     }
     logsContainer.innerHTML = ''
